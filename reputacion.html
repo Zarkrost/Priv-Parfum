@@ -17,7 +17,7 @@
   .cabecera img{width:84px;height:84px;border-radius:50%;box-shadow:0 0 0 2px var(--oro),0 0 0 5px var(--fondo),0 0 0 6px var(--linea)}
   h1{font:600 22px Georgia,serif;text-align:center;margin:10px 0 0;color:var(--navy)}
   .filete{width:56px;border:0;border-top:1.5px solid var(--oro);margin:8px auto 0}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--tarjeta2);border-radius:12px;padding:4px;margin-bottom:14px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--tarjeta2);border-radius:12px;padding:4px;margin-bottom:14px}
   .tabs button{background:none;border:0;color:var(--texto2);padding:9px;border-radius:9px;font-size:14px}
   .tabs button.on{background:var(--navy);color:#f6f0e6}
   input[type=search]{width:100%;background:var(--tarjeta);border:1px solid var(--linea);color:var(--texto);border-radius:12px;padding:12px 14px;font-size:15px;outline:none}
@@ -126,11 +126,12 @@ function pctHtml(v) {
 function pestañas() {
   return `<div class="tabs">
     <button class="${estado.tab === "valorar" ? "on" : ""}" onclick="irTab('valorar')">Valorar</button>
-    <button class="${estado.tab === "ranking" ? "on" : ""}" onclick="irTab('ranking')">Ranking semana</button>
+    <button class="${estado.tab === "semana" ? "on" : ""}" onclick="irTab('semana')">Semana</button>
+    <button class="${estado.tab === "general" ? "on" : ""}" onclick="irTab('general')">General</button>
   </div>`;
 }
 
-function irTab(t) { toque(); estado.tab = t; t === "valorar" ? pintarLista() : pintarRanking(); }
+function irTab(t) { toque(); estado.tab = t; t === "valorar" ? pintarLista() : pintarRanking(t); }
 
 // ── Lista de vendedores ─────────────────────────────────
 let temporizador;
@@ -260,15 +261,21 @@ async function votar(id, valor, boton) {
 }
 
 // ── Ranking provisional ──────────────────────────────────
-async function pintarRanking() {
+async function pintarRanking(tipo = "semana") {
   tg.BackButton.hide();
   $app.innerHTML = pestañas() + `<div id="rk"><div class="cargando">Cargando…</div></div>`;
   const $rk = document.getElementById("rk");
   try {
-    const d = await api("/ranking");
-    if (!d.ranking.length) { $rk.innerHTML = `<div class="vacio">Aún no hay votos esta semana.</div>`; return; }
-    const T = { sube: "▲", baja: "▼", igual: "–", nuevo: "NUEVO" };
-    $rk.innerHTML = `<div class="nota" style="margin:0 0 10px">Últimos 7 días · se publica el domingo a las 21:00</div>` +
+    const d = await api("/ranking?tipo=" + tipo);
+    if (!d.ranking.length) {
+      $rk.innerHTML = `<div class="vacio">${tipo === "general" ? "Aún no hay valoraciones." : "Aún no hay votos esta semana."}</div>`;
+      return;
+    }
+    const T = { sube: "▲", baja: "▼", igual: "–", nuevo: "NUEVO", "": "" };
+    const nota = tipo === "general"
+      ? "Todas las valoraciones desde el inicio · flechas respecto al domingo anterior"
+      : "Últimos 7 días · se publica el domingo a las 21:00";
+    $rk.innerHTML = `<div class="nota" style="margin:0 0 10px">${nota}</div>` +
       d.ranking.map(r => `
       <div class="fila" onclick="abrirFicha(${r.user_id})">
         <div class="puesto p${r.puesto}">${r.puesto}</div>
